@@ -101,3 +101,9 @@ Format: **Aturan** — asal kasus. `[peran]` = peran yang memeriksa.
     lewat stdin. — 25-11.
 32. **Gambar/scan besar memenuhi konteks** dan sesi tertutup paksa: ringkas lampiran di agen
     terpisah, jangan dibaca semua di sesi utama. — Nov.
+33. **Batas pemakaian habis = berhenti, bukan pindah model diam-diam.** — 29-11 audit tim 10 agen di Pi
+    menghabiskan ±140 juta token prompt dalam ±40 menit (Opus ±96 juta); sesudah 20:30 WIB perantara `-fb`
+    memindahkan Opus ke model gratis dan Haiku ke Inkling (lalu 402 kredit habis): runner Backend 0/10, dan
+    sintesis BE/QA/Tech Lead + laporan akhir dikerjakan model gratis. Kerja tim wajib mode ketat
+    (`AGEN_SETTINGS=ketat.settings.json`), runner paling banyak ±6 bersamaan, cakupan runner sempit, dan catat
+    model yang dipakai. Hasil yang dibuat model cadangan diulang oleh Opus. `[orkestrator, Tech Lead]`

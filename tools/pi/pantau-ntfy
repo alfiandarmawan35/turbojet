@@ -67,6 +67,24 @@ if [ -f "$P" ]; then
   echo "$st" > "$S/status"; echo "$lb" > "$S/langkah"
 fi
 
+# 6. model cadangan (9Router lokal): panggilan yang TIDAK lewat provider claude sejak cek terakhir
+DB=~/.9router/db/data.sqlite
+if [ -f "$DB" ] && command -v python3 >/dev/null; then
+  CB=$(python3 - "$DB" "$S/cadangan" <<'PY2'
+import sqlite3, sys, os, datetime
+db, st = sys.argv[1], sys.argv[2]
+now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
+since = open(st).read().strip() if os.path.exists(st) else now
+c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+rows = c.execute("select provider, model, count(*) from usageHistory where timestamp > ? and provider != 'claude' group by 1, 2", (since,)).fetchall()
+open(st, "w").write(now)
+if rows:
+    print("PERINGATAN seluruh Pi memakai model cadangan (bukan Claude): " + ", ".join(f"{m} x{n}" for p, m, n in rows))
+PY2
+)
+  [ -n "$CB" ] && MSG+=("$CB")
+fi
+
 if [ "$PAKSA" = paksa ]; then
   MSG=("Pantau ntfy aktif. Layanan: $AKT" "$(grep -m1 '^STATUS:' "$P" 2>/dev/null)" "$(grep -m1 -i '^langkah berikut' "$P" 2>/dev/null | cut -c1-200)" "Putaran: $(grep -c 'mulai' "$L" 2>/dev/null)" "${MSG[@]}")
 fi

@@ -58,8 +58,9 @@ Mekanisme (sub-agen tidak bisa memanggil sub-agen):
    tiap peran menulis `.tim/<slug>/runner/<peran>/rencana.md` — daftar potongan (id, agen, cakupan
    berkas, daftar periksa, path hasil `runner/<peran>/<id>.md`). Target: sebanyak potongan nyata,
    biasanya 4–12 per peran.
-2. Orkestrator memanggil SEMUA runner dari semua peran fase itu sekaligus (di Pi paling banyak ±12
-   bersamaan; sisanya begitu ada yang selesai; kurangi bila RAM tersedia < 2 GB atau suhu > 75 °C).
+2. Orkestrator memanggil SEMUA runner dari semua peran fase itu sekaligus (di Pi paling banyak ±6
+   bersamaan — ±12 terbukti menghabiskan batas pemakaian dalam 40 menit; kerja tim di Pi wajib mode
+   ketat `AGEN_SETTINGS=~/.config/agen/ketat.settings.json`; sisanya begitu ada yang selesai; kurangi bila RAM tersedia < 2 GB atau suhu > 75 °C).
    Runner penelusur hanya membaca; runner kode memakai worktree lewat `runner.py`.
 3. Orkestrator memanggil lagi tiap peran dengan perintah **"sintesis"**: peran membaca hasil
    runnernya, memverifikasi temuan penting sendiri (DUGAAN dicek ke kode), lalu menulis berkas

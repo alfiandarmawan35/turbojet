@@ -21,6 +21,8 @@ log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 PROMPT="${AGEN_PROMPT:-Kamu bekerja mandiri tanpa user. Baca $AGEN_BRIEF lalu $AGEN_PROGRES di folder ini dan lanjutkan pekerjaan dari langkah berikut yang tercatat. Ikuti semua aturan brief. Kerja di branch $AGEN_BRANCH, commit + push berkala, perbarui $AGEN_PROGRES setiap commit. Jangan bertanya ke user; catat pertanyaan di $AGEN_PROGRES dan lanjut. Jangan cetak rahasia. Bila semua kriteria selesai terpenuhi, tulis laporan akhir, set \"STATUS: SELESAI\" di $AGEN_PROGRES, commit dan push.}"
 MODEL_ARGS=()
 [ -n "${AGEN_MODEL:-}" ] && MODEL_ARGS=(--model "$AGEN_MODEL")
+# AGEN_SETTINGS: berkas settings Claude Code tambahan (mis. mode ketat tanpa model cadangan, lihat ketat.settings.json)
+[ -n "${AGEN_SETTINGS:-}" ] && MODEL_ARGS+=(--settings "$AGEN_SETTINGS")
 
 for ((i = 1; i <= AGEN_MAKS_PUTARAN; i++)); do
   if [ -f .agen/STOP ]; then log "berhenti: .agen/STOP ada"; exit 0; fi

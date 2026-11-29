@@ -1,0 +1,9 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:20128",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "cc/claude-opus-5-5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "cc/claude-sonnet-5-5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "cc/claude-haiku-5-5",
+    "ANTHROPIC_SMALL_FAST_MODEL": "cc/claude-haiku-5-5"
+  }
+}
