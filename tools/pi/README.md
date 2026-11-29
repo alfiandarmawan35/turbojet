@@ -10,6 +10,7 @@ sampai sebuah brief tugas tuntas — tanpa laptop, tanpa browser. Satu layanan s
 | `contoh.env` | semua setelan (folder repo, brief, progres, branch, daftar centang, model, jeda, prompt) |
 | `cek-agen` | pemeriksa HANYA MEMBACA: layanan, putaran, git/push, daftar centang, progres, 10 aksi terakhir Claude |
 | `cek-agen.md` | perintah Claude Code `/cek-agen [nama]` (merangkum keluaran pemeriksa) |
+| `pantau-ntfy` + `pantau-ntfy@.service/.timer` | ntfy untuk setiap kemajuan, dicek tiap menit dan hanya dikirim bila ada perubahan: putaran mulai/selesai/jeda, commit baru, berkas `.tim/` baru, hasil runner per peran, `STATUS`/"Langkah berikut" di progres berubah, layanan berhenti (+ suhu & RAM). Alamat topik: `AGEN_NTFY_URL` di `<nama>.env`, `~/.config/agen/<nama>-ntfy.url`, atau `~/.config/agen/ntfy.url` |
 | `pasang.sh` | memasang semuanya + `pasang.sh buat <nama> <folder>` untuk membuat setelan agen |
 
 ## Pakai
@@ -19,6 +20,9 @@ bash tools/pi/pasang.sh
 bash tools/pi/pasang.sh buat kasir_kapal ~/work/kasir_kapal TUGAS.md PROGRES.md agen
 systemctl --user enable --now agen@kasir_kapal
 cek-agen kasir_kapal            # atau /cek-agen kasir_kapal di Claude Code
+echo "https://ntfy.sh/<topik>" > ~/.config/agen/ntfy.url   # sekali saja; jangan di-commit
+systemctl --user enable --now pantau-ntfy@kasir_kapal.timer   # ntfy tiap kemajuan
+pantau-ntfy kasir_kapal paksa   # uji kirim ringkasan sekarang
 systemctl --user stop agen@kasir_kapal
 ```
 

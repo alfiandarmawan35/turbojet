@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# pantau-ntfy <nama>: kirim ntfy untuk setiap kemajuan agen@<nama> (dijalankan timer tiap menit).
+# Kemajuan = putaran mulai/selesai/jeda, commit (tonggak) baru, berkas .tim baru, hasil runner per peran,
+# "Langkah berikut" di PROGRES berubah, STATUS berubah, layanan berhenti. Satu pesan per menit, hanya bila ada perubahan.
+# Uji: pantau-ntfy <nama> paksa   (kirim ringkasan sekarang)
+# Pasang: bash pasang.sh lalu systemctl --user enable --now pantau-ntfy@<nama>.timer
+set -uo pipefail
+N="${1:?nama agen}"; PAKSA="${2:-}"
+ENV=~/.config/agen/$N.env; [ -f "$ENV" ] || exit 1
+set -a; . "$ENV"; set +a
+D="$AGEN_DIR"; P="$D/${AGEN_PROGRES:-PROGRES.md}"; L="$D/.agen/agen.log"
+# alamat topik: AGEN_NTFY_URL di <nama>.env, atau berkas ~/.config/agen/<nama>-ntfy.url, atau ~/.config/agen/ntfy.url
+URL="${AGEN_NTFY_URL:-$(cat ~/.config/agen/$N-ntfy.url 2>/dev/null || cat ~/.config/agen/ntfy.url 2>/dev/null)}"
+[ -n "$URL" ] || { echo "alamat ntfy belum diatur (lihat komentar di atas)" >&2; exit 1; }
+S=~/.cache/pantau-ntfy/$N; mkdir -p "$S"
+MSG=()
+
+# 1. layanan
+AKT=$(systemctl --user is-active "agen@$N" 2>/dev/null)
+LAMA=$(cat "$S/aktif" 2>/dev/null)
+[ -n "$LAMA" ] && [ "$AKT" != "$LAMA" ] && MSG+=("Layanan: $LAMA -> $AKT")
+echo "$AKT" > "$S/aktif"
+
+# 2. log putaran
+if [ -f "$L" ]; then
+  n=$(wc -l < "$L"); o=$(cat "$S/log" 2>/dev/null || echo "$n")
+  [ "$n" -lt "$o" ] && o=0
+  while IFS= read -r b; do
+    case "$b" in *mulai*|*selesai*|*jeda*|*berhenti*|*batas*|*gagal*) MSG+=("${b#\[* }");; esac
+  done < <(sed -n "$((o + 1)),${n}p" "$L")
+  echo "$n" > "$S/log"
+fi
+
+# 3. commit baru (tonggak)
+if git -C "$D" rev-parse -q HEAD >/dev/null 2>&1; then
+  h=$(git -C "$D" rev-parse HEAD); o=$(cat "$S/commit" 2>/dev/null)
+  if [ -n "$o" ] && [ "$h" != "$o" ]; then
+    while IFS= read -r c; do MSG+=("Tonggak: $c"); done < <(git -C "$D" log --format="%s" "$o..$h" 2>/dev/null | head -5)
+  fi
+  echo "$h" > "$S/commit"
+fi
+
+# 4. berkas tim baru + hasil runner per peran
+T="$D/.tim"
+if [ -d "$T" ]; then
+  find "$T" -name "*.md" -not -path "*/runner/*" | sed "s|$T/||" | sort > "$S/tim.baru"
+  if [ -f "$S/tim" ]; then
+    while IFS= read -r f; do MSG+=("Berkas peran: $f"); done < <(comm -13 "$S/tim" "$S/tim.baru")
+  fi
+  mv "$S/tim.baru" "$S/tim"
+  for r in "$T"/*/runner/*/; do
+    [ -d "$r" ] || continue
+    peran=$(basename "$r"); k="$S/runner_$peran"
+    jml=$(find "$r" -maxdepth 1 -name "*.md" -not -name "rencana.md" | wc -l)
+    ren=$( [ -f "$r/rencana.md" ] && echo "ada rencana" || echo "belum ada rencana")
+    o=$(cat "$k" 2>/dev/null)
+    [ "$jml|$ren" != "$o" ] && [ -n "$o" ] && MSG+=("Runner $peran: $jml hasil ($ren)")
+    echo "$jml|$ren" > "$k"
+  done
+fi
+
+# 5. PROGRES: STATUS dan langkah berikut
+if [ -f "$P" ]; then
+  st=$(grep -m1 "^STATUS:" "$P"); lb=$(grep -m1 -i "^langkah berikut" "$P" | cut -c1-200)
+  [ -n "$st" ] && [ "$st" != "$(cat "$S/status" 2>/dev/null)" ] && [ -f "$S/status" ] && MSG+=("$st")
+  [ -n "$lb" ] && [ "$lb" != "$(cat "$S/langkah" 2>/dev/null)" ] && [ -f "$S/langkah" ] && MSG+=("$lb")
+  echo "$st" > "$S/status"; echo "$lb" > "$S/langkah"
+fi
+
+if [ "$PAKSA" = paksa ]; then
+  MSG=("Pantau ntfy aktif. Layanan: $AKT" "$(grep -m1 '^STATUS:' "$P" 2>/dev/null)" "$(grep -m1 -i '^langkah berikut' "$P" 2>/dev/null | cut -c1-200)" "Putaran: $(grep -c 'mulai' "$L" 2>/dev/null)" "${MSG[@]}")
+fi
+[ ${#MSG[@]} -eq 0 ] && exit 0
+SUHU=$(( $(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0) / 1000 ))
+RAM=$(free -m | awk '/^Mem:/{print $7}')
+TXT=$(printf '%s\n' "${MSG[@]}" | head -20)
+curl -fsS -m 15 -H "Title: Tim 10 agen: $N" -H "Tags: robot" -d "$TXT
+(Pi ${SUHU}°C, RAM bebas ${RAM} MB)" "$URL" >/dev/null 2>&1 || true

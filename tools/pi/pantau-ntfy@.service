@@ -1,0 +1,6 @@
+[Unit]
+Description=ntfy kemajuan agen@%i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash %h/.local/bin/pantau-ntfy %i
