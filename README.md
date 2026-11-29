@@ -6,6 +6,7 @@ Template resmi pembuatan aplikasi kita: **Frappe v16 + engine Python/Rust (rust-
 |---|---|
 | `template/` | app template `turbojet`: paket Frappe `turbojet/`, crate Rust `rust/`, `bench/`, bench Docker `dev/`, tes engine (59) |
 | `skill/` | skill Claude `/turbojet` (`SKILL.md`, `scripts/buat_app.py`); `~/.claude/skills/turbojet` = junction ke sini |
+| `skill/tim-10-agen/` | skill `/tim-10-agen`: satu tim 10 peran Opus + banyak runner Haiku 5.5, `PELAJARAN_PID_POS.md`, definisi agen `agents/`, `pasang.sh` (salin agen + junction skill) |
 | `apps/` | app turunan yang dibuat di dalam monorepo |
 | `tools/pi/` | agen Claude Code mandiri generik untuk mesin Linux selalu-menyala (pelari, layanan systemd `agen@<nama>`, pemeriksa `/cek-agen`) |
 | `KONSEP_TURBOJET_FRAPPE_RUST.md` | konsep v2.1 |

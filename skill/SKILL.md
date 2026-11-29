@@ -46,7 +46,7 @@ Teruji 23-11: app "Kasir Kapal" hasil skrip → 59/59 Windows (new & old) + Linu
 | Branch | `main`. Selalu di-push ke origin; cek `git log --oneline -5` |
 | Konsep v2.1 | `KONSEP_TURBOJET_FRAPPE_RUST.md` (akar repo) — baca bagian terkait sebelum mendesain |
 | Skill | `skill/` di repo ini (`SKILL.md`, `scripts/buat_app.py`); `~/.claude/skills/turbojet` = junction ke folder ini, jadi edit skill = edit repo |
-| Monorepo | `template/` (app template), `skill/` (skill ini), `apps/` (app turunan di monorepo), `tools/pi/` (agen Claude Code mandiri generik: `agen.sh`, `agen@.service`, `cek-agen` + `/cek-agen`, `pasang.sh`), `KONSEP_TURBOJET_FRAPPE_RUST.md` |
+| Monorepo | `template/` (app template), `skill/` (skill ini), `apps/` (app turunan di monorepo), `skill/tim-10-agen/` (skill `/tim-10-agen`: 10 peran Opus + runner Haiku, `PELAJARAN_PID_POS.md`; pasang `bash skill/tim-10-agen/pasang.sh`), `tools/pi/` (agen Claude Code mandiri generik: `agen.sh`, `agen@.service`, `cek-agen` + `/cek-agen`, `pasang.sh`), `KONSEP_TURBOJET_FRAPPE_RUST.md` |
 | App template | `template/turbojet/` (paket app Frappe), `template/rust/` (crate), `template/bench/`, `template/dev/` (bench Docker) |
 | Ringkasan | `README.md` (monorepo), `template/README.md`, `template/rust/README.md` (status unit, saklar, angka) |
 | Memori | `turbojet-frappe-rust.md` di folder memori proyek |
@@ -152,6 +152,9 @@ Server Frappe lain milik user: `pid-pos-frappe-65` (65:8443, v16) — tanya dulu
 ## 4. Aturan umum
 
 - Commit/push hanya bila diminta; pesan commit Bahasa Indonesia; repo `turbojet` branch `main`.
-- Skill `tim-10-agen` hanya bila user memanggilnya.
+- Skill `tim-10-agen` hanya bila user memanggilnya. Isinya ada di repo ini (`skill/tim-10-agen/`): satu tim
+  10 peran Opus merancang/membagi/memeriksa, banyak runner Haiku 5.5 menulis kode (zona Opus: stok, SAP,
+  auth, migrasi, deploy, berkas bersama). Tanpa tim pun, aturan di `PELAJARAN_PID_POS.md` berlaku untuk
+  app yang menyentuh SAP/stok/server produksi.
 - Setelah kerja: perbarui README terkait + memori `turbojet-frappe-rust.md`; laporkan ringkas
   (apa berubah, tes N/N, bench, yang belum diuji).

@@ -224,6 +224,22 @@ Peran: **pemilik organisasi** (penagihan, hapus organisasi), **admin** (anggota,
 5. `bench turbojet trace <request_id>` — menampilkan seluruh jejak satu permintaan sampai ke pembayaran, kuota, percobaan worker (termasuk jalur python/rust), dan berkas hasil. Tampilan yang sama tersedia di Desk.
 6. Aktifkan penyedia pembayaran nyata lewat konfigurasi, uji di sandbox penyedia, lalu deploy web, worker, dan scheduler sesuai panduan (Docker Compose berbasis `frappe_docker` + wheel Rust hasil `rust-anything package` di image worker). CI menjalankan `rust-anything gate` dan `map` untuk setiap crate yang di-enable; rilis ditolak bila ada yang gagal atau basi.
 
+## Cara kerja tim pengembang — 10 agen Opus dan runner Haiku
+
+Pekerjaan besar pada app TurboJet (app baru, fitur > ±2 berkas) dapat dijalankan lewat skill `/tim-10-agen` (`skill/tim-10-agen/`), hanya bila dipanggil user. Susunannya satu tim dan banyak runner:
+
+| Lapisan | Model | Tugas |
+| --- | --- | --- |
+| Orkestrator (sesi utama) | Opus | Memanggil semua agen, menjalankan `runner.py siap/periksa/gabung/bersih`, tes penuh satu kali, gerbang ke user, laporan. |
+| Tim 10 peran: PM, Architect, Designer, Frontend/Mobile, Backend, Database, QA, Security, DevOps, Tech Lead | Opus | Kebutuhan dan kriteria terima, arsitektur dan **peta potongan runner**, desain dan matriks status × peran, kontrak, tes kontrak sebelum kode, brief runner, kode zona Opus, review, putusan LULUS/REVISI. |
+| Runner `pelaksana-be`, `pelaksana-fe`, `pelaksana-tes`, `pelaksana` (+ `pemeriksa`) | Haiku 5.5 | Menulis kode sesuai brief di worktree terpisah, paralel, jumlah sebanyak potongan nyata. Hasil belum dipercaya sebelum `periksa`, diff dibaca, dan tes penuh lulus. |
+
+**Zona Opus** — tidak pernah diberikan ke runner: logika stok, penulisan ke SAP atau sistem luar, keamanan/autentikasi/hak akses, migrasi (DocType, patch), deploy, dan berkas bersama (`hooks.py`, rute/API publik, `install.py`, `pyproject.toml`, `package.json`). Operasi engine murni (`engine/ops/*`), komponen UI, dan tes dari spesifikasi adalah calon potongan runner yang baik karena berkasnya terpisah dan ujinya jelas.
+
+Alur singkat: PM → gerbang user → Architect (peta potongan) → Designer ∥ Database → kontrak + tes QA → Frontend ∥ Backend menulis brief + kode zona Opus → orkestrator memanggil semua runner dalam satu pesan → periksa, baca diff, gabung → QA ∥ Security ∥ DevOps → Tech Lead. REVISI di luar zona Opus menjadi gelombang runner baru; di zona Opus dikerjakan peran pemiliknya. Port Rust tetap mengikuti siklus rust-anything dan tidak diberikan ke runner sebelum `gate` siap diperiksa Opus.
+
+Pelajaran dari kasus PID POS (`skill/tim-10-agen/PELAJARAN_PID_POS.md`) menjadi daftar periksa wajib Tech Lead dan berlaku juga tanpa tim untuk app yang menyentuh SAP, stok, atau server produksi. Pokoknya: Claude hanya membaca SAP dan tidak mengubah dokumen yang sudah ada; setiap kiriman ke sistem luar memakai klaim atomik + kunci idempotensi dan berjalan sebagai job latar belakang; uji berat hanya di lingkungan uji; image dibangun dari tag yang sedang jalan dengan rollback tertulis; health check menyentuh DB; satu sumber kebenaran kode per perubahan; setiap status UI punya label sendiri per peran.
+
 ## Contoh bawaan — impor CSV menjadi laporan
 
 Pengguna masuk ke portal, mengunggah CSV (unggahan bertahap/resumable untuk berkas besar), lalu memilih kolom pengelompokan dan kolom angka dari **pratinjau 20 baris pertama** yang dihasilkan engine dalam mode cepat. Frappe memeriksa izin dan ukuran berkas, lalu membuat pekerjaan dan mereservasi satu kuota dalam satu transaksi.
