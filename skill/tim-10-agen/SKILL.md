@@ -12,8 +12,9 @@ Pekerjaan: **$ARGUMENTS**. Jawab dalam Bahasa Indonesia.
 Susunan:
 - **Satu tim, 10 peran, semuanya Opus** (`tim-pm` … `tim-techlead`, `model: opus`). Mereka
   memutuskan: kebutuhan, arsitektur, desain, kontrak, tes, potongan kerja, review.
-- **Banyak runner, semuanya Haiku 5.5** (`pelaksana-be`, `pelaksana-fe`, `pelaksana-tes`,
-  `pelaksana`; `pemeriksa` untuk membaca diff). Mereka hanya menulis kode sesuai brief.
+- **Banyak runner untuk SETIAP peran, semuanya Haiku 5.5**: penulis kode (`pelaksana-be`, `pelaksana-fe`,
+  `pelaksana-tes`, `pelaksana`) dan pembaca (`penelusur` menyisir kode per potongan, `pemeriksa` membaca diff).
+  Runner mengerjakan potongan; peran Opus memutuskan.
 - **Orkestrator = sesi utama (Opus)**. Hanya orkestrator yang memanggil agen (sub-agen tidak bisa
   memanggil sub-agen lain), menjalankan `runner.py`, menggabungkan, dan melapor ke user.
 
@@ -31,6 +32,53 @@ Bacaan wajib sebelum mulai:
   1–3 baris per peran; kode tetap boleh lewat satu `pelaksana`. Gerbang sama.
 
 Ragu → Mode Penuh. Sebutkan mode di pesan pertama.
+
+## Setiap peran punya banyak runner
+
+Setiap peran Opus bekerja dalam tiga langkah: **rencana runner → runner Haiku paralel → sintesis**.
+Peran tidak menyisir seluruh kode sendiri; ia membagi cakupan menjadi potongan kecil (per modul,
+folder, router, layar, model, berkas konfigurasi), menulis brief tiap potongan, lalu membaca hasil
+runner dan memutuskan.
+
+| Peran | Runner | Isi tugas runner |
+|---|---|---|
+| PM | `penelusur` × per modul/menu | inventaris fitur, alur pengguna, peran akun, teks dokumen/manual |
+| Architect | `penelusur` × per folder/modul | ketergantungan, titik panas, kode ganda, penyimpangan dari konsep |
+| Designer | `penelusur` × per layar | state, label, tombol per peran, matriks status yang bolong |
+| Frontend | `pelaksana-fe` × per komponen; `penelusur` saat audit | kode layar/komponen; audit ukuran bundle, state, autosave |
+| Backend | `pelaksana-be` × per modul; `penelusur` saat audit | kode fungsi/API; audit per router: validasi, N+1, galat |
+| Database | `penelusur` × per model/tabel | index, query berat, kolom tak terpakai, integritas (migrasi tetap ditulis Opus) |
+| QA | `pelaksana-tes` × per kriteria/modul; `penelusur` | tes dari spesifikasi; cari bagian tanpa tes |
+| Security | `penelusur` × per folder (daftar periksa keamanan + SAP) | temuan berkas:baris; Security Opus memverifikasi |
+| DevOps | `penelusur` × per compose/Dockerfile/skrip/config; `pelaksana` untuk skrip non-deploy | konfigurasi, health check, cadangan, ukuran waktu |
+| Tech Lead | `pemeriksa` × per worktree/diff | bug, pelanggaran brief, tes dilemahkan |
+
+Mekanisme (sub-agen tidak bisa memanggil sub-agen):
+1. Orkestrator memanggil peran-peran satu fase (paralel) dengan perintah **"tulis rencana runner"**:
+   tiap peran menulis `.tim/<slug>/runner/<peran>/rencana.md` — daftar potongan (id, agen, cakupan
+   berkas, daftar periksa, path hasil `runner/<peran>/<id>.md`). Target: sebanyak potongan nyata,
+   biasanya 4–12 per peran.
+2. Orkestrator memanggil SEMUA runner dari semua peran fase itu sekaligus (di Pi paling banyak ±12
+   bersamaan; sisanya begitu ada yang selesai; kurangi bila RAM tersedia < 2 GB atau suhu > 75 °C).
+   Runner penelusur hanya membaca; runner kode memakai worktree lewat `runner.py`.
+3. Orkestrator memanggil lagi tiap peran dengan perintah **"sintesis"**: peran membaca hasil
+   runnernya, memverifikasi temuan penting sendiri (DUGAAN dicek ke kode), lalu menulis berkas
+   perannya (`01-pm.md` … `10-review.md`).
+Runner gagal/kosong → kirim ulang sekali; gagal lagi → peran Opus menelusuri bagian itu sendiri.
+
+## Mode Audit/Upgrade
+
+Untuk "cek aplikasi X, apa yang bisa di-upgrade": kode tidak diubah sampai user menyetujui.
+1. Salin kode ke folder kerja terpisah (snapshot, termasuk perubahan belum di-commit); catat asal
+   tiap folder dan commit-nya. Jangan menyentuh folder sumber atau server produksi.
+2. Fase 1 (PM) + Fase 2 (Architect, Designer, Database) + Fase 5 (QA, Security, DevOps) berjalan
+   sebagai audit, masing-masing dengan runner banyak seperti di atas. Frontend dan Backend ikut
+   sebagai auditor bagiannya.
+3. Tech Lead menyusun `11-usulan-upgrade.md`: daftar usulan bernomor, tiap butir = masalah + bukti
+   berkas:baris + dampak (kecepatan/keandalan/keamanan/UX/biaya) + usaha (S/M/L) + risiko + peran
+   pemilik + bisa runner atau zona Opus + cara uji. Urut prioritas (P1 wajib, P2 sebaiknya, P3 nanti).
+4. GERBANG: berhenti dan laporkan ke user. Implementasi (Fase 3–6 biasa) hanya untuk butir yang
+   disetujui.
 
 ## Zona Opus (tidak pernah diberikan ke runner)
 

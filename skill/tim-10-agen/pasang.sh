@@ -10,14 +10,19 @@ CL="${CLAUDE_HOME:-$HOME/.claude}"
 TGL="$(date +%Y%m%d)"
 mkdir -p "$CL/agents" "$CL/skills" "$CL/cadangan"
 
-for f in "$SINI"/agents/tim-*.md; do
+for f in "$SINI"/agents/tim-*.md; do  # 10 peran Opus
   n="$(basename "$f")"
   if [ -f "$CL/agents/$n" ] && ! cmp -s "$f" "$CL/agents/$n"; then
     cp "$CL/agents/$n" "$CL/cadangan/$n.sebelum_turbojet_$TGL"
   fi
   cp "$f" "$CL/agents/$n"
 done
-echo "agen: $(ls "$SINI"/agents/tim-*.md | wc -l) disalin ke $CL/agents"
+# penelusur (runner Haiku, hanya membaca): model mengikuti agen pelaksana di mesin ini (Pi: claude-haiku-5-5-fb)
+M="claude-haiku-5-5"
+[ -f "$CL/agents/pelaksana.md" ] && M="$(sed -n 's/^model: *//p' "$CL/agents/pelaksana.md" | head -1)"
+if [ -f "$CL/agents/penelusur.md" ]; then cp "$CL/agents/penelusur.md" "$CL/cadangan/penelusur.md.sebelum_$TGL"; fi
+sed "s/^model: .*/model: $M/" "$SINI/agents/penelusur.md" > "$CL/agents/penelusur.md"
+echo "agen: $(ls "$SINI"/agents/tim-*.md | wc -l) tim + penelusur (model $M) disalin ke $CL/agents"
 
 T="$CL/skills/tim-10-agen"
 sudah=0
